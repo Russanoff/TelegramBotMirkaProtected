@@ -21,6 +21,7 @@ from app.db.database import AsyncSessionLocal, init_db
 from app.db.models.user import User
 from app.db.models.payment import Payment
 from app.api_main.subs_endpoint import subs_router
+from app.api_main.auto_sub import auto_router
 from app.api_main.trial_endpoint import trial_router
 from app.bot.access import extend_user_access
 
@@ -51,6 +52,7 @@ async def _unhandled_api_error(request, exc):
 
 
 app.include_router(subs_router)
+app.include_router(auto_router)
 app.include_router(trial_router)
 
 @app.post('/yookassa/check_pay')
