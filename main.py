@@ -20,6 +20,7 @@ from app.bot.admin.errors import errors_router
 from app.bot.call_backs.cabinet_callbacks import cabinet_router
 from app.bot.admin.menu import admin_menu_router, setup_admin_commands
 from app.bot.admin.pay_reconcile import payment_reconciler
+from app.apiux.watchdog import node_watchdog
 from dotenv import load_dotenv
 import os
 
@@ -50,6 +51,7 @@ async def main():
     asyncio.create_task(setup_admin_commands(bot))  # не задерживает старт, если Telegram отвечает медленно
     asyncio.create_task(checker_bot(bot))
     asyncio.create_task(payment_reconciler(bot))
+    asyncio.create_task(node_watchdog(bot))  # контроль узлов: сообщение админу, если узел упал и когда поднялся
     await dp.start_polling(bot)
 
 
