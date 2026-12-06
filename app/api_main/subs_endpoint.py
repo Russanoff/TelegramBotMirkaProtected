@@ -86,6 +86,16 @@ def subscription_headers(ends_at: datetime.datetime, trial_token: str | None = N
     return headers
 
 
+def hy2_link(server: dict, uuid: str) -> str | None:
+    """Ссылка Hysteria2 для клиента основного входа (None, если на узле нет Hysteria2). Пароль - UUID клиента:
+    служба на узле сверяет его с базой панели, поэтому срок и отключение работают так же, как у VLESS."""
+    hy = server.get("hy2")
+    if not hy:
+        return None
+    sni = hy.get("sni") or server["host"]
+    return f"hy2://{uuid}@{server['host']}:{hy['port']}/?sni={sni}#{hy['label']}"
+
+
 def build_vless_links(inbounds: dict, sub_id: str, server_name: str) -> list[str]:
     """Собирает vless-ссылки клиента с данным sub_id из ответа панели (/inbounds/list)."""
     links = []
@@ -133,24 +143,26 @@ def build_vless_links(inbounds: dict, sub_id: str, server_name: str) -> list[str
                     f"&pbk={public_key}&fp={fingerprint}&sni={sni}&sid={short_id}&spx=%2F"
                     + (f"&flow={flow}" if flow else "")
                     + f"#{label}")
-                continue
-
-            vless = (
-                f"vless://{uuid}@{host}:{port}"
-                f"?type=grpc"
-                f"&security=reality"
-                f"&pbk={public_key}"
-                f"&fp={fingerprint}"
-                f"&sni={sni}"
-                f"&sid={short_id}"
-                f"&serviceName={service_name}"
-                f"&encryption=none"
-                f"&authority="
-                f"&spx=%2F"
-                f"#{remark}"
-            )
-
-            links.append(vless)
+            else:
+                links.append(
+                    f"vless://{uuid}@{host}:{port}"
+                    f"?type=grpc"
+                    f"&security=reality"
+                    f"&pbk={public_key}"
+                    f"&fp={fingerprint}"
+                    f"&sni={sni}"
+                    f"&sid={short_id}"
+                    f"&serviceName={service_name}"
+                    f"&encryption=none"
+                    f"&authority="
+                    f"&spx=%2F"
+                    f"#{remark}"
+                )
+            # Hysteria2 - сразу после VLESS основного входа (первой у узла остаётся VLESS-ссылка)
+            if inbound.get("remark") == SERVERS[server_name]["remark"]:
+                hy = hy2_link(SERVERS[server_name], uuid)
+                if hy:
+                    links.append(hy)
     return links
 
 @subs_router.get("/subs/{token}")

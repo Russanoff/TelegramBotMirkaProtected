@@ -65,6 +65,8 @@ def order_links(links: list[str]) -> list[str]:
 
 def build_auto_config(links: list[str]) -> dict:
     """Один конфиг Xray: все узлы как outbounds + balancer leastPing + observatory."""
+    # hy2:// сюда не берём (это не VLESS+Reality: получился бы outbound с пустым ключом и конфиг не запустился бы)
+    links = [l for l in links if l.startswith("vless://")]
     outbounds = [vless_to_outbound(l, f"{PROXY_PREFIX}{i}") for i, l in enumerate(order_links(links))]
     direct_domains = [f"domain:{d}" for d in DIRECT_DOMAINS] + ["domain:ru", "domain:su", "domain:xn--p1ai"]
     return {
