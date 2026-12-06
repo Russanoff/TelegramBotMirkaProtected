@@ -84,7 +84,7 @@ def build_singbox_config(links: list[str], mode: str = "tun") -> dict:
         "outbounds": [
             *proxies,
             {"type": "urltest", "tag": "auto", "outbounds": tags, "url": PROBE_URL,
-             "interval": "3m", "tolerance": 50, "idle_timeout": "30m"},
+             "interval": "3m", "tolerance": 100, "idle_timeout": "30m"},  # HY2 в списке первым: при близкой задержке остаётся он
             {"type": "selector", "tag": "proxy", "outbounds": ["auto", *tags], "default": "auto"},
             {"type": "direct", "tag": "direct"},
         ],
