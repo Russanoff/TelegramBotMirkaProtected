@@ -1,7 +1,9 @@
 """Бот ↔ личный кабинет: подтверждение входа с сайта и кнопка «Личный кабинет» в меню."""
 import datetime
+import os
 
 from aiogram import F, Router
+from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import select
 
@@ -68,3 +70,12 @@ async def app_code(call: CallbackQuery):
         f"📱 Вход в приложение\n\nВаш код: {code}\n\nВведите его в приложении МиркаВПН. "
         "Код одноразовый и действует 10 минут.\n\nСкачать приложение: https://cabinet.mirkaprotected.ru/app")
     await call.answer()
+
+
+@cabinet_router.message(Command("app"))
+async def app_code_admin(message: Message):
+    """Пока приложение проверяется: код входа выдаётся только админу (кнопки в меню нет)."""
+    if str(message.from_user.id) != str(os.getenv("ADMIN_ID")):
+        return
+    code = await new_app_code(message.from_user.id)
+    await message.answer(f"📱 Код для входа в приложение: {code}\nДействует 10 минут.")
