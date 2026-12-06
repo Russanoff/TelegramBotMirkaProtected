@@ -14,6 +14,7 @@ import json
 import logging
 import secrets
 import time
+from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -108,6 +109,24 @@ async def app_config(token: str, mode: str = Query("tun", pattern="^(tun|local)$
     cfg = build_singbox_config(links, mode)
     return Response(json.dumps(cfg, ensure_ascii=False), media_type="application/json",
                     headers={"Cache-Control": "no-store"})
+
+
+APK_DIR = Path(__file__).resolve().parents[2] / "downloads"
+APK_URL = "https://cabinet.mirkaprotected.ru/download/mirka.apk"
+
+
+@app_router.get("/app/v1/version")
+async def app_version():
+    """Последняя версия приложения для автообновления. Описание лежит рядом с APK (downloads/mirka.json), его пишет tools/publish_apk.sh."""
+    meta, apk = APK_DIR / "mirka.json", APK_DIR / "mirka.apk"
+    try:
+        info = json.loads(meta.read_text(encoding="utf-8"))
+        size = apk.stat().st_size
+        return JSONResponse({"version_code": int(info["version_code"]), "version_name": str(info["version_name"]),
+                             "sha256": str(info["sha256"]).lower(), "size": size, "notes": str(info.get("notes", ""))[:300],
+                             "url": APK_URL}, headers={"Cache-Control": "no-store"})
+    except (OSError, ValueError, KeyError):
+        raise HTTPException(status_code=404, detail="No release")
 
 
 async def _subscription_end(token: str):
