@@ -1,6 +1,5 @@
 """Бот ↔ личный кабинет: подтверждение входа с сайта и кнопка «Личный кабинет» в меню."""
 import datetime
-import os
 
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -63,19 +62,40 @@ async def open_cabinet(call: CallbackQuery):
     await call.answer()
 
 
+APP_URL = f"{CABINET_URL}/app"
+APP_TEXT = (
+    "📱 Приложение МиркаВПН для Android\n\n"
+    "Одна кнопка: нажали, и VPN включился. Само выбирает быстрый сервер, сервер можно выбрать и вручную.\n\n"
+    "1. Нажмите «Скачать» и установите файл (разрешите установку из этого источника).\n"
+    "2. Нажмите «Получить код входа» и введите код в приложении.\n"
+    "3. Нажмите большую кнопку в приложении."
+)
+
+
+def _app_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⬇️ Скачать приложение", url=APP_URL)],
+        [InlineKeyboardButton(text="🔑 Получить код входа", callback_data="appcode")],
+    ])
+
+
+@cabinet_router.callback_query(F.data == "app")
+async def app_info(call: CallbackQuery):
+    await call.message.answer(APP_TEXT, reply_markup=_app_keyboard())
+    await call.answer()
+
+
 @cabinet_router.callback_query(F.data == "appcode")
 async def app_code(call: CallbackQuery):
+    if not await _has_account(call.from_user.id):
+        await call.answer("Сначала нажмите /start", show_alert=True)
+        return
     code = await new_app_code(call.from_user.id)
     await call.message.answer(
-        f"📱 Вход в приложение\n\nВаш код: {code}\n\nВведите его в приложении МиркаВПН. "
-        "Код одноразовый и действует 10 минут.\n\nСкачать приложение: https://cabinet.mirkaprotected.ru/app")
+        f"🔑 Ваш код входа: {code}\n\nВведите его в приложении МиркаВПН. Код одноразовый и действует 10 минут.")
     await call.answer()
 
 
 @cabinet_router.message(Command("app"))
-async def app_code_admin(message: Message):
-    """Пока приложение проверяется: код входа выдаётся только админу (кнопки в меню нет)."""
-    if str(message.from_user.id) != str(os.getenv("ADMIN_ID")):
-        return
-    code = await new_app_code(message.from_user.id)
-    await message.answer(f"📱 Код для входа в приложение: {code}\nДействует 10 минут.")
+async def app_command(message: Message):
+    await message.answer(APP_TEXT, reply_markup=_app_keyboard())
