@@ -1,7 +1,7 @@
 """Ежедневная проверка узлов ИЗ СЕТИ, ГДЕ ЕСТЬ БЛОКИРОВКИ РФ (Мак владельца, Енакиево, Wi-Fi en1 в обход VPN).
 
 Проверяются ровно те ссылки, что получают клиенты: основной вход каждого узла и его дополнительные входы
-(Vision, пересылки через PL). Для каждой ссылки: TCP до узла, туннель настоящим клиентом Xray (выходной IP),
+(Vision, пересылки) и Hysteria2 (UDP). Для каждой ссылки: TCP до узла, туннель настоящим клиентом Xray (выходной IP),
 скорость. При сбое - причина: блок по IP / DPI (сброс) / настройка сервера (Reality не узнал клиента).
 
 На каждом проверяемом входе держится служебный бессрочный клиент MONITOR_<узел>_<id входа> (создаётся сам).
@@ -72,6 +72,12 @@ def tcp(host, port):
 
 def outbound_from_link(link):
     u = urllib.parse.urlparse(link); q = dict(urllib.parse.parse_qsl(u.query))
+    if u.scheme == "hy2":  # Hysteria2 (QUIC по UDP): нужен Xray 26+
+        ss = {"network": "hysteria", "hysteriaSettings": {"version": 2, "auth": urllib.parse.unquote(u.username)},
+              "security": "tls", "tlsSettings": {"serverName": q.get("sni", u.hostname), "alpn": ["h3"]}}
+        if IFACE:
+            ss["sockopt"] = {"interface": IFACE}
+        return {"protocol": "hysteria", "settings": {"version": 2, "address": u.hostname, "port": u.port}, "streamSettings": ss}
     ss = {"network": q["type"], "security": q.get("security", "reality"),
           "realitySettings": {"serverName": q["sni"], "fingerprint": q.get("fp", "chrome"), "publicKey": q["pbk"], "shortId": q.get("sid", ""), "spiderX": "/"}}
     if IFACE:
@@ -144,6 +150,7 @@ async def node_targets(key, srv):
                 inb = await x.get_inbounds()
             links = build_vless_links(inb, cl["subId"], key)
             out.append((remark, links[0] if links else None))
+            out += [(remark + " HY2", l) for l in links[1:] if l.startswith("hy2://")]
         return out
     finally:
         await x.client.aclose()
@@ -196,6 +203,11 @@ async def main():
             if not link:
                 results.append({"node": key, "label": label, "hidden": hidden, "skip": "вход не найден на панели"}); continue
             u = urllib.parse.urlparse(link)
+            if u.scheme == "hy2":  # UDP: проверки TCP-порта нет, сразу туннель
+                r = await asyncio.to_thread(tunnel, outbound_from_link(link))
+                if not r["ok"]:
+                    r["why"] = "UDP/QUIC не проходит (блок по IP или UDP режется)"
+                results.append({"node": key, "label": label, "hidden": hidden, **r}); continue
             ok, info, ip = await asyncio.to_thread(tcp, u.hostname, u.port)
             if ip: node_ips.add(ip)
             if not ok:

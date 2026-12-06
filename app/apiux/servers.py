@@ -21,6 +21,9 @@ SERVERS = {
             {"remark": "GE-NL", "label": "🇳🇱Nederlanden(GE)", "suffix": "_GN"},
             {"remark": "GE-PL", "label": "🇵🇱Poland(GE)", "suffix": "_GP"},
         ],
+        # Hysteria2 (QUIC, UDP 443): отдельная служба рядом с Xray (systemd hysteria@hy2), пароль = UUID клиента
+        # основного входа, узел сверяет его с базой своей панели (срок, включён). Из Енакиево 14.11: в 3-4 раза быстрее gRPC.
+        "hy2": {"port": 443, "label": "🇩🇪Germany-HY2"},
     },
     
     "RU-USA": {
@@ -48,6 +51,9 @@ SERVERS = {
             {"remark": "PL-USA", "label": "🇺🇸USA(PL)", "suffix": "_U"},
             {"remark": "PL-NL", "label": "🇳🇱Nederlanden(PL)", "suffix": "_N"},
         ],
+        # Hysteria2 (QUIC, UDP 443): отдельная служба рядом с Xray (systemd hysteria@hy2), пароль = UUID клиента
+        # основного входа (сертификат PL выписан на IP), узел сверяет его с базой своей панели (срок, включён). Из Енакиево 14.11: в 3-4 раза быстрее gRPC.
+        "hy2": {"port": 443, "label": "🇵🇱Poland-HY2", "sni": "89.125.159.161"},
     },
 
     "NL": {
@@ -62,6 +68,9 @@ SERVERS = {
         # сертификатом. Проходит там, где gRPC + Reality режется (проверено владельцем). Клиент в нём создаётся
         # с тем же subId, что и в основном входе (email с суффиксом), ссылка идёт в подписку отдельной строкой.
         "vision": {"remark": "Nederlanden-Vision", "label": "🇳🇱Nederlanden2", "suffix": "_V"},
+        # Hysteria2 (QUIC, UDP 443): отдельная служба рядом с Xray (systemd hysteria@hy2), пароль = UUID клиента
+        # основного входа, узел сверяет его с базой своей панели (срок, включён). Из Енакиево 14.11: в 3-4 раза быстрее gRPC.
+        "hy2": {"port": 443, "label": "🇳🇱Nederlanden-HY2"},
     },
 
     "USA": {
@@ -74,6 +83,9 @@ SERVERS = {
         "host": "usa.mirkaprotected.ru",
         # второй («боевой») вход, как на NL: VLESS TCP + Reality + Vision, SNI - свой домен, dest - панель
         "vision": {"remark": "USA-Vision", "label": "🇺🇸USA2", "suffix": "_V"},
+        # Hysteria2 (QUIC, UDP 443): отдельная служба рядом с Xray (systemd hysteria@hy2), пароль = UUID клиента
+        # основного входа, узел сверяет его с базой своей панели (срок, включён). Из Енакиево 14.11: в 3-4 раза быстрее gRPC.
+        "hy2": {"port": 443, "label": "🇺🇸USA-HY2"},
     },
 
 }
@@ -83,9 +95,9 @@ SERVERS = {
 # (замеры tools/daily_probe.py из Енакиево: 12.11 закрыты NL/USA, 13.11 - PL/USA), поэтому в подписке все пути,
 # а сверху - через Германию, доступную в оба дня. Названия не из списка идут в конце.
 SUB_ORDER = [
-    "🇩🇪Germany", "🇺🇸USA(GE)", "🇳🇱Nederlanden(GE)", "🇵🇱Poland(GE)",
-    "🇳🇱Nederlanden", "🇳🇱Nederlanden2", "🇵🇱Poland", "🇳🇱Nederlanden(PL)", "🇺🇸USA(PL)",
-    "🇺🇸Ru-Usa", "🇺🇸USA", "🇺🇸USA2",
+    "🇩🇪Germany", "🇩🇪Germany-HY2", "🇺🇸USA(GE)", "🇳🇱Nederlanden(GE)", "🇵🇱Poland(GE)",
+    "🇳🇱Nederlanden", "🇳🇱Nederlanden-HY2", "🇳🇱Nederlanden2", "🇵🇱Poland", "🇵🇱Poland-HY2", "🇳🇱Nederlanden(PL)", "🇺🇸USA(PL)",
+    "🇺🇸Ru-Usa", "🇺🇸USA", "🇺🇸USA-HY2", "🇺🇸USA2",
 ]
 
 
