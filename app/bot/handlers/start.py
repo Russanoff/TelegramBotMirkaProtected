@@ -8,6 +8,7 @@ from app.bot.texts.hello import hello_text
 from app.bot.inline_menu.main_menu import main_menu
 from app.bot.texts.main_menu import main_menu_text
 from app.apiux.servers import SERVERS
+from app.bot.call_backs.cabinet_callbacks import send_login_confirm
 
 from sqlalchemy import select, func
 from app.db.database import AsyncSessionLocal
@@ -27,6 +28,11 @@ router = Router()
 async def start_func(message: Message, command: CommandObject):
     tg_id = message.from_user.id
     ref_payload = command.args
+
+    # Вход в личный кабинет с сайта: /start login_<nonce>
+    if ref_payload and ref_payload.startswith("login_"):
+        await send_login_confirm(message, ref_payload[len("login_"):])
+        return
 
     # Переход с лендинга: /start web_<token> - привязываем пробный доступ к Telegram-аккаунту
     web_token = None

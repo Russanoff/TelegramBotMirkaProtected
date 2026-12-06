@@ -9,7 +9,7 @@ yookassa.Configuration.account_id = os.getenv("SHOP_ID")
 yookassa.Configuration.secret_key = os.getenv("SECRET_KEY")
 
 
-def create_pay(amount, user_id, msg_id, days):
+def create_pay(amount, user_id, msg_id, days, return_url="https://t.me/mirkaprotecbot"):
     idempotence_key = str(uuid.uuid4())
     payment = Payment.create({
         "amount": {
@@ -18,7 +18,7 @@ def create_pay(amount, user_id, msg_id, days):
         },
         "confirmation": {
             "type": "redirect",
-            "return_url": "https://t.me/mirkaprotecbot"
+            "return_url": return_url
         },
         "capture": True,
         "metadata": {

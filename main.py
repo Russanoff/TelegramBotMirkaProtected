@@ -17,6 +17,7 @@ from app.bot.admin.referral_stats import referral_stats_router
 from app.bot.admin.winback import winback_router
 from app.bot.admin.fixnode import fixnode_router
 from app.bot.admin.errors import errors_router
+from app.bot.call_backs.cabinet_callbacks import cabinet_router
 from app.bot.admin.menu import admin_menu_router, setup_admin_commands
 from app.bot.admin.pay_reconcile import payment_reconciler
 from dotenv import load_dotenv
@@ -36,6 +37,7 @@ async def main():
     dp.include_router(pay_call)
     dp.include_router(stars_router)
     dp.include_router(esc)
+    dp.include_router(cabinet_router)
     dp.include_router(start_router)
     dp.include_router(smc)
     dp.include_router(mmr)

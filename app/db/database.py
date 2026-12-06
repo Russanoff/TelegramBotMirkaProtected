@@ -8,6 +8,7 @@ from app.db.models.user import User
 from app.db.models.payment import Payment
 from app.db.models.vpn_clients import Subscription
 from app.db.models.web_trial import WebTrial
+from app.db.models.cabinet import CabinetLogin, CabinetSession  # noqa: F401  (таблицы создаются через create_all)
 
 DATABASE_URL = "sqlite+aiosqlite:///./database.db"
 

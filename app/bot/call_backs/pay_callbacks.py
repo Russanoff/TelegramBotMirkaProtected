@@ -19,13 +19,7 @@ logger = logging.getLogger(__name__)
 
 pay_call = Router()
 
-TARIFFS = {
-    10: 60,
-    30: 199,
-    60: 360,
-    90: 450,
-    365: 1200
-}
+from app.tariffs import TARIFFS  # noqa: E402  (цены общие с личным кабинетом)
 
 CRYPTO_DAYS = {
     10: 1,

@@ -3,6 +3,7 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 main_menu = InlineKeyboardMarkup(inline_keyboard=[
     # оплата: первая и одна на всю ширину
     [InlineKeyboardButton(text="💸 Пополнить баланс 💸", callback_data="Extend")],
+    [InlineKeyboardButton(text="🌐 Личный кабинет", callback_data="cabinet")],
     [InlineKeyboardButton(text="🔗 Ссылка VPN", callback_data="subs"),
      InlineKeyboardButton(text='🖥 Профиль', callback_data='profile')],
     [InlineKeyboardButton(text='🤝 Пригласить друга', callback_data='referral'),

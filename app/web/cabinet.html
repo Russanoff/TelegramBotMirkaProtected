@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d14">
+<title>Личный кабинет · МиркаВПН</title>
+<style>
+  :root { --bg:#0b0d14; --card:#141824; --line:#232a3d; --text:#eef1f8; --dim:#8f98b3; --acc:#7c8cff; --ok:#3ecf8e; --warn:#f2b34a; --bad:#ef6b6b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:radial-gradient(900px 500px at 50% -10%, #1b2140 0%, var(--bg) 60%) no-repeat, var(--bg);
+         color:var(--text); font:16px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; min-height:100vh; }
+  .wrap { max-width:460px; margin:0 auto; padding:22px 16px 40px; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  h1 { font-size:20px; margin:0; letter-spacing:.2px; }
+  .link { background:none; border:0; color:var(--dim); font-size:14px; cursor:pointer; padding:6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:14px; }
+  .label { color:var(--dim); font-size:12px; letter-spacing:.8px; text-transform:uppercase; }
+  .big { font-size:34px; font-weight:700; margin:4px 0 2px; }
+  .sub { color:var(--dim); font-size:14px; }
+  .bar { height:8px; border-radius:6px; background:#1d2335; margin:14px 0 0; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--acc), #a98bff); border-radius:6px; }
+  .st-ok { color:var(--ok); } .st-warn { color:var(--warn); } .st-bad { color:var(--bad); }
+  button.btn, a.btn { display:block; width:100%; text-align:center; text-decoration:none; background:var(--acc); color:#0b0d14;
+        border:0; border-radius:14px; padding:14px; font-size:16px; font-weight:600; cursor:pointer; }
+  button.btn.ghost, a.btn.ghost { background:#1d2335; color:var(--text); }
+  button.btn:disabled { opacity:.55; cursor:default; }
+  .tariffs { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .tariff { background:#1b2133; border:1px solid var(--line); border-radius:14px; padding:12px; text-align:left; color:var(--text);
+        cursor:pointer; font:inherit; }
+  .tariff b { display:block; font-size:18px; } .tariff span { color:var(--dim); font-size:13px; }
+  .tariff:active { border-color:var(--acc); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:8px 0; border-top:1px solid var(--line); } tr:first-child td { border-top:0; }
+  td:last-child { text-align:right; }
+  details summary { cursor:pointer; color:var(--dim); font-size:14px; }
+  .mono { word-break:break-all; font:12px/1.4 ui-monospace, Menlo, monospace; color:var(--dim); margin:10px 0; }
+  .center { text-align:center; } .hide { display:none; } .gap { height:10px; }
+  .note { color:var(--dim); font-size:13px; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>МиркаВПН</h1><button class="link hide" id="logout">Выйти</button></header>
+
+  <!-- вход -->
+  <section id="login" class="card center hide">
+    <div class="big" style="font-size:24px">Личный кабинет</div>
+    <p class="sub">Войдите через Telegram: пароль не нужен.</p>
+    <button class="btn" id="login-btn">Войти через Telegram</button>
+    <p class="note" id="login-note"></p>
+  </section>
+
+  <!-- кабинет -->
+  <section id="cab" class="hide">
+    <div class="card">
+      <div class="label">Подписка</div>
+      <div class="big" id="status">…</div>
+      <div class="sub" id="status-sub"></div>
+      <div class="bar"><i id="bar" style="width:0%"></i></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Продлить</div>
+      <div class="tariffs" id="tariffs"></div>
+      <p class="note">Оплата картой или СБП (ЮKassa). Другие способы (Stars, криптовалюта) есть в боте.</p>
+    </div>
+
+    <div class="card">
+      <div class="label">Подключение</div>
+      <p class="sub" style="margin:6px 0 12px">Скопируйте ссылку и добавьте её в приложение Happ.</p>
+      <button class="btn ghost" id="copy-sub">Скопировать ссылку подписки</button>
+      <div class="gap"></div>
+      <a class="btn ghost" id="bot-link" href="https://t.me/mirkaprotecbot">Открыть бота</a>
+    </div>
+
+    <div class="card">
+      <div class="label">Пригласить друга</div>
+      <p class="sub" style="margin:6px 0 12px">Бонусные дни вам за каждого, кто оплатит по вашей ссылке.</p>
+      <button class="btn ghost" id="copy-ref">Скопировать приглашение</button>
+    </div>
+
+    <div class="card">
+      <div class="label">История платежей</div>
+      <table id="pays"></table>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const H = { 'X-Requested-With': 'cabinet' };
+const STATUS = { succeeded: ['Оплачен', 'st-ok'], pending: ['Ожидает', 'st-warn'], canceled: ['Отменён', 'st-bad'] };
+const fmt = iso => iso ? new Date(iso + 'Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+function show(id) { ['login', 'cab'].forEach(x => $(x).classList.toggle('hide', x !== id)); $('logout').classList.toggle('hide', id !== 'cab'); }
+async function api(path, opt = {}) {
+  const r = await fetch('/api/' + path, { credentials: 'same-origin', ...opt, headers: { ...H, ...(opt.headers || {}) } });
+  if (r.status === 401) { show('login'); throw new Error('401'); }
+  return r;
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch (e) { prompt('Скопируйте:', text); }
+  const old = btn.textContent; btn.textContent = 'Скопировано ✓'; setTimeout(() => btn.textContent = old, 1800);
+}
+
+async function load() {
+  let d;
+  try { d = await (await api('me')).json(); } catch (e) { if (e.message === '401') return; throw e; }
+  show('cab');
+  const st = $('status'), sub = $('status-sub');
+  if (d.active) {
+    st.textContent = d.days_left + ' ' + plural(d.days_left);
+    st.className = 'big ' + (d.days_left <= 3 ? 'st-warn' : 'st-ok');
+    sub.textContent = 'Активна до ' + fmt(d.ends_at) + (d.days_left <= 3 ? '. Продлите заранее, чтобы не потерять доступ.' : '');
+    $('bar').style.width = Math.min(100, d.days_left / 30 * 100) + '%';
+  } else {
+    st.textContent = 'Не активна'; st.className = 'big st-bad';
+    sub.textContent = d.ends_at ? 'Закончилась ' + fmt(d.ends_at) : 'Выберите срок ниже';
+    $('bar').style.width = '0%';
+  }
+  $('tariffs').innerHTML = '';
+  d.tariffs.forEach(t => {
+    const b = document.createElement('button'); b.className = 'tariff';
+    b.innerHTML = '<b>' + t.days + ' ' + plural(t.days) + '</b><span>' + t.price + ' ₽</span>';
+    b.onclick = () => pay(t.days, b); $('tariffs').appendChild(b);
+  });
+  $('copy-sub').onclick = e => copy(d.sub_url, e.target);
+  $('copy-ref').onclick = e => copy(d.ref_url, e.target);
+  $('pays').innerHTML = d.payments.length ? d.payments.map(p => {
+    const s = STATUS[p.status] || [p.status, ''];
+    return '<tr><td>' + p.date + '<br><span class="sub">' + p.days + ' ' + plural(p.days) + '</span></td><td>' + p.amount + ' ' +
+      (p.currency === 'RUB' ? '₽' : p.currency) + '<br><span class="' + s[1] + '" style="font-size:13px">' + s[0] + '</span></td></tr>';
+  }).join('') : '<tr><td class="sub">Платежей пока нет</td></tr>';
+}
+function plural(n) { n = Math.abs(n) % 100; const k = n % 10; return n > 10 && n < 20 ? 'дней' : k === 1 ? 'день' : k > 1 && k < 5 ? 'дня' : 'дней'; }
+
+async function pay(days, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api('pay', { method: 'POST', body: JSON.stringify({ days }), headers: { 'Content-Type': 'application/json' } });
+    const d = await r.json(); if (d.url) location.href = d.url; else throw 0;
+  } catch (e) { btn.disabled = false; alert('Не удалось создать платёж. Попробуйте позже.'); }
+}
+
+let polling = null;
+$('login-btn').onclick = async () => {
+  $('login-btn').disabled = true; $('login-note').textContent = '';
+  try {
+    const d = await (await fetch('/api/login/start', { method: 'POST', headers: H })).json();
+    window.open(d.bot_url, '_blank');
+    $('login-note').textContent = 'Подтвердите вход в Telegram (кнопка «Это я»), затем вернитесь сюда.';
+    let n = 0; clearInterval(polling);
+    polling = setInterval(async () => {
+      if (++n > 200) { clearInterval(polling); $('login-btn').disabled = false; $('login-note').textContent = 'Время вышло. Нажмите ещё раз.'; return; }
+      const r = await (await fetch('/api/login/poll/' + d.nonce, { credentials: 'same-origin' })).json();
+      if (r.ok) { clearInterval(polling); load(); }
+    }, 3000);
+  } catch (e) { $('login-btn').disabled = false; $('login-note').textContent = 'Не получилось. Попробуйте ещё раз.'; }
+};
+$('logout').onclick = async () => { await fetch('/api/logout', { method: 'POST', headers: H, credentials: 'same-origin' }); show('login'); $('login-btn').disabled = false; };
+
+if (new URLSearchParams(location.search).get('e') === 'link') { show('login'); $('login-note').textContent = 'Ссылка устарела. Войдите заново.'; }
+load();
+</script>
+</body>
+</html>
