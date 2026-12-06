@@ -115,6 +115,18 @@ async def app_page():
     return HTMLResponse((WEB_DIR / "app.html").read_text(encoding="utf-8"))
 
 
+@cabinet_router.get("/logo.png")
+async def logo_png():
+    return FileResponse(WEB_DIR / "static" / "mirka_mark.png", media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
+@cabinet_router.get("/favicon.png")
+async def favicon_png():
+    return FileResponse(WEB_DIR / "static" / "mirka_favicon.png", media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
 @cabinet_router.get("/download/mirka.apk")
 async def download_apk():
     """APK лежит на сервере вне git: downloads/mirka.apk в папке проекта."""
