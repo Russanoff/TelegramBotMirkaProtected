@@ -34,8 +34,10 @@ def vision_labels(servers: dict) -> set[str]:
 
 def promote_vision_links(links: list[str], servers: dict) -> list[str]:
     """Порядок ссылок в подписке по SUB_ORDER (самые быстрые и надёжные сверху); прочие - в конце, как были."""
-    from app.apiux.servers import SUB_ORDER
+    from urllib.parse import unquote
+    from app.apiux.servers import SUB_HIDE, SUB_ORDER
     rank = {label: i for i, label in enumerate(SUB_ORDER)}
+    links = [l for l in links if unquote(l.rsplit("#", 1)[-1]) not in SUB_HIDE]
     return sorted(links, key=lambda l: rank.get(l.rsplit("#", 1)[-1], len(rank)))
 
 

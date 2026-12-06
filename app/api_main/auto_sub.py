@@ -18,7 +18,7 @@ from sqlalchemy import select
 from app.api_main.routing_profile import DIRECT_DOMAINS
 from app.api_main.subs_endpoint import build_vless_links, subscription_headers
 from app.apiux.new_client import XUI
-from app.apiux.servers import SERVERS, SUB_ORDER, subscription_servers
+from app.apiux.servers import SERVERS, SUB_HIDE, SUB_ORDER, subscription_servers
 from app.db.database import AsyncSessionLocal
 from app.db.models.user import User
 from app.db.models.vpn_clients import Subscription
@@ -66,7 +66,7 @@ def order_links(links: list[str]) -> list[str]:
 def build_auto_config(links: list[str]) -> dict:
     """Один конфиг Xray: все узлы как outbounds + balancer leastPing + observatory."""
     # hy2:// сюда не берём (это не VLESS+Reality: получился бы outbound с пустым ключом и конфиг не запустился бы)
-    links = [l for l in links if l.startswith("vless://")]
+    links = [l for l in links if l.startswith("vless://") and unquote(l.rsplit("#", 1)[-1]) not in SUB_HIDE]
     outbounds = [vless_to_outbound(l, f"{PROXY_PREFIX}{i}") for i, l in enumerate(order_links(links))]
     direct_domains = [f"domain:{d}" for d in DIRECT_DOMAINS] + ["domain:ru", "domain:su", "domain:xn--p1ai"]
     return {
