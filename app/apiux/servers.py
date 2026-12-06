@@ -14,6 +14,8 @@ SERVERS = {
         "remark": "Germany",
         "sub_base": "https://germany.mirkaprotected.ru:4525:2096/subBbSc/",
         "host": "germany.mirkaprotected.ru",
+        # Vision-вход (VLESS TCP + Reality + Vision, SNI - свой домен, dest - панель): gRPC у части провайдеров режется (06.12)
+        "vision": {"remark": "Germany-Vision", "label": "🇩🇪Germany2", "suffix": "_V"},
         # Пересылки через Германию (вход на GE, выход в USA/NL/PL; tools/relay_setup.py). Блокировки по IP в РФ
         # «плавают» (12.11 закрыты NL/USA, 13.11 - PL/USA), а GE доступна оба дня: через неё есть путь в каждую страну.
         "extras": [
@@ -30,7 +32,8 @@ SERVERS = {
         "password": os.getenv('PASSWORD'),
         "remark": "RuExit",
         "sub_base": "https://rukas.mirkaprotected.ru:2096/subTurNNWWiop/",
-        "host": "rukas.mirkaprotected.ru"
+        "host": "rukas.mirkaprotected.ru",
+        "vision": {"remark": "RuUsa-Vision", "label": "🇺🇸Ru-Usa2", "suffix": "_V"},
     },
 
     "PL": {
@@ -42,6 +45,7 @@ SERVERS = {
         "sub_base": "https://89.125.159.161:2096/sub/",
         # домен вместо IP: при блокировке адреса достаточно поменять A-запись, клиентские ссылки не меняются
         "host": "poland.mirkaprotected.ru",
+        "vision": {"remark": "Poland-Vision", "label": "🇵🇱Poland2", "suffix": "_V"},
         # Пересылки: вход на PL, выход в USA/NL. Адреса USA и NL заблокированы в РФ целиком (проверено 12.11.2026
         # из Енакиево и с российского сервера rukas), а PL доступен. Выходы и маршруты - в шаблоне Xray панели PL.
         "extras": [
@@ -83,9 +87,9 @@ SERVERS = {
 # (замеры tools/daily_probe.py из Енакиево: 12.11 закрыты NL/USA, 13.11 - PL/USA), поэтому в подписке все пути,
 # а сверху - через Германию, доступную в оба дня. Названия не из списка идут в конце.
 SUB_ORDER = [
-    "🇩🇪Germany", "🇺🇸USA(GE)", "🇳🇱Nederlanden(GE)", "🇵🇱Poland(GE)",
-    "🇳🇱Nederlanden", "🇳🇱Nederlanden2", "🇵🇱Poland", "🇳🇱Nederlanden(PL)", "🇺🇸USA(PL)",
-    "🇺🇸Ru-Usa", "🇺🇸USA", "🇺🇸USA2",
+    "🇩🇪Germany", "🇩🇪Germany2", "🇺🇸USA(GE)", "🇳🇱Nederlanden(GE)", "🇵🇱Poland(GE)",
+    "🇳🇱Nederlanden", "🇳🇱Nederlanden2", "🇵🇱Poland", "🇵🇱Poland2", "🇳🇱Nederlanden(PL)", "🇺🇸USA(PL)",
+    "🇺🇸Ru-Usa", "🇺🇸Ru-Usa2", "🇺🇸USA", "🇺🇸USA2",
 ]
 
 
