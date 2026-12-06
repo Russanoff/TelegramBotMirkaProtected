@@ -1,12 +1,12 @@
 """Запасной вариант без Happ: локальный прокси на Маке через тот же Xray, что используется в daily_probe.
 
 Скачивает конфиг «Авто» (/subs-auto/<токен>: все узлы + балансировщик leastPing, сам выбирает живой и быстрый),
-запускает tools/bin/xray и держит локальные прокси: SOCKS 127.0.0.1:10808 и HTTP 127.0.0.1:10809.
+запускает tools/bin/xray и держит локальные прокси: SOCKS 127.0.0.1:20808 и HTTP 127.0.0.1:20809.
 HY2 здесь нет (только vless-узлы). Последний рабочий конфиг запоминается в ~/.mirka_proxy.json: если адрес
 подписки временно недоступен, берётся он.
 
 Запуск (из папки проекта):
-    python3 tools/local_proxy.py "https://subs.mirkaprotected.ru/subs/<токен>"          # прокси на 127.0.0.1:10809
+    python3 tools/local_proxy.py "https://subs.mirkaprotected.ru/subs/<токен>"          # прокси на 127.0.0.1:20809
     python3 tools/local_proxy.py "<ссылка подписки>" --system-proxy                      # + включить системный прокси
 Остановка: Ctrl+C (системный прокси при этом возвращается в «выключено»).
 Опции: --service "Wi-Fi" (какую сетевую службу macOS переключать, по умолчанию Wi-Fi).
@@ -17,6 +17,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XRAY = os.path.join(REPO, "tools", "bin", "xray")
 CACHE = os.path.expanduser("~/.mirka_proxy.json")
 RUNTIME = os.path.expanduser("~/.mirka_proxy_run.json")
+SOCKS_PORT, HTTP_PORT = 20808, 20809  # не 10808/10809: эти порты занимает Happ
 PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16"]
 
 
@@ -48,6 +49,11 @@ def adapt(cfg: dict) -> dict:
         rules.append(r)
     cfg["routing"]["rules"] = rules
     cfg["log"] = {"loglevel": "warning"}
+    for ib in cfg.get("inbounds", []):
+        if ib.get("tag") == "socks":
+            ib["port"] = SOCKS_PORT
+        elif ib.get("tag") == "http":
+            ib["port"] = HTTP_PORT
     return cfg
 
 
@@ -62,7 +68,7 @@ def fetch(url: str) -> dict:
 
 
 def set_system_proxy(service: str, on: bool):
-    for kind, port in (("web", 10809), ("secureweb", 10809)):
+    for kind, port in (("web", HTTP_PORT), ("secureweb", HTTP_PORT)):
         if on:
             subprocess.run(["networksetup", f"-set{kind}proxy", service, "127.0.0.1", str(port)], check=False)
         subprocess.run(["networksetup", f"-set{kind}proxystate", service, "on" if on else "off"], check=False)
@@ -89,7 +95,7 @@ def main():
     n = len([o for o in cfg["outbounds"] if o.get("tag", "").startswith("proxy-")])
     with open(os.open(RUNTIME, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(cfg, f, ensure_ascii=False)
-    print(f"Узлов в выборе: {n}. Прокси: HTTP 127.0.0.1:10809, SOCKS 127.0.0.1:10808. Остановка: Ctrl+C.")
+    print(f"Узлов в выборе: {n}. Прокси: HTTP 127.0.0.1:{HTTP_PORT}, SOCKS 127.0.0.1:{SOCKS_PORT}. Остановка: Ctrl+C.")
     if system:
         set_system_proxy(service, True)
         print(f"Системный прокси включён для «{service}».")
