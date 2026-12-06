@@ -110,14 +110,27 @@ async def app_config(token: str, mode: str = Query("tun", pattern="^(tun|local)$
                     headers={"Cache-Control": "no-store"})
 
 
-@app_router.get("/app/v1/me/{token}")
-async def app_me(token: str):
+async def _subscription_end(token: str):
+    """Срок подписки по токену: пользователя бота или гостя с сайта trial (если гость принял условия в боте, берётся срок пользователя)."""
+    from app.db.models.web_trial import WebTrial
     async with AsyncSessionLocal() as session:
         user = (await session.execute(select(User).where(User.token == token))).scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        if user:
+            return user.ends_at
+        trial = (await session.execute(select(WebTrial).where(WebTrial.token == token))).scalar_one_or_none()
+        if trial is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if trial.tg_id:
+            linked = (await session.execute(select(User).where(User.tg_id == trial.tg_id))).scalar_one_or_none()
+            if linked and linked.accepted_terms and linked.ends_at and linked.ends_at > trial.ends_at:
+                return linked.ends_at
+        return trial.ends_at
+
+
+@app_router.get("/app/v1/me/{token}")
+async def app_me(token: str):
+    ends = await _subscription_end(token)
     now = datetime.datetime.utcnow()
-    ends = user.ends_at
     days = max(0, (ends - now).days + (1 if ends and ends > now else 0)) if ends else 0
     return JSONResponse({"active": bool(ends and ends > now), "ends_at": ends.isoformat() if ends else None,
                          "days_left": days}, headers={"Cache-Control": "no-store"})

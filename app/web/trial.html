@@ -191,7 +191,9 @@
           <div class="row">
             <a class="btn" id="open-happ" href="#">Открыть в Happ</a>
             <a class="btn ghost" id="open-hiddify" href="#">Открыть в Hiddify</a>
+            <a class="btn ghost" id="open-mirka" href="#">Открыть в МиркаВПН (Android)</a>
           </div>
+          <p class="hint" style="margin-top:6px">«МиркаВПН» это наше приложение для Android (скачать: <a href="https://cabinet.mirkaprotected.ru/app" rel="noopener">cabinet.mirkaprotected.ru/app</a>). В нём вход без Telegram: просто нажмите кнопку или вставьте ссылку ниже.</p>
           <p class="note">Не сработало? Скопируйте ссылку, в приложении нажмите «+» и добавьте её из буфера обмена.</p>
           <div class="linkbox">
             <input id="sub" readonly aria-label="Ссылка-подписка">
@@ -242,6 +244,7 @@
     $("sub").value = url;
     $("open-happ").href = "happ://add/" + url;
     $("open-hiddify").href = "hiddify://import/" + url + "#MirkaProtected";
+    $("open-mirka").href = "mirkavpn://login/" + url.replace(/[?#].*$/, "").split("/").filter(Boolean).pop();
     $("bot").href = data.bot_url;
     $("bot").textContent = "Открыть бота в Telegram";
     $("bot").removeAttribute("aria-disabled");

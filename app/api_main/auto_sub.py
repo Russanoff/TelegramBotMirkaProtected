@@ -6,6 +6,7 @@
 Отдельный маршрут /subs-auto/<токен>, основной /subs/<токен> не затрагивается. Только чтение: клиентов на узлах
 этот маршрут не создаёт (берутся ссылки тех, кто уже есть в основной подписке пользователя).
 """
+import asyncio
 import datetime
 import json
 import logging
@@ -106,12 +107,36 @@ def build_auto_config(links: list[str]) -> dict:
     }
 
 
+async def _trial_links(token: str):
+    """Токен гостя с сайта trial (WebTrial): тот же доступ, что у ссылки /t/<токен>. Только чтение."""
+    from app.api_main.trial_endpoint import _client_name, _links_for  # здесь, чтобы не зацепить циклический импорт
+    from app.db.models.web_trial import WebTrial
+    now = datetime.datetime.utcnow()
+    async with AsyncSessionLocal() as session:
+        trial = (await session.execute(select(WebTrial).where(WebTrial.token == token))).scalar_one_or_none()
+        if trial is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if trial.tg_id:  # гость принял условия в боте: теперь это его личная подписка
+            user = (await session.execute(select(User).where(User.tg_id == trial.tg_id))).scalar_one_or_none()
+            if user and user.accepted_terms and (user.ends_at is None or user.ends_at > now):
+                return await _user_links(user.token)
+        if trial.ends_at <= now:
+            raise HTTPException(status_code=404, detail="Trial expired")
+        sub_ids = json.loads(trial.sub_ids or "{}")
+        name, ends_at = _client_name(trial), trial.ends_at
+    chunks = await asyncio.gather(*(_links_for(n, sid, name, ends_at) for n, sid in sub_ids.items()))
+    links = [l for chunk in chunks for l in chunk]
+    if not links:
+        raise HTTPException(status_code=404, detail="No links")
+    return links, ends_at
+
+
 async def _user_links(token: str):
-    """Ссылки пользователя со всех узлов (только чтение) и срок подписки."""
+    """Ссылки пользователя со всех узлов (только чтение) и срок подписки. Токен может быть и гостевым (trial)."""
     async with AsyncSessionLocal() as session:
         user = (await session.execute(select(User).where(User.token == token))).scalar_one_or_none()
         if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+            return await _trial_links(token)
         ends_at = user.ends_at or datetime.datetime.utcnow()
         links = []
         for server_name, server in subscription_servers().items():
