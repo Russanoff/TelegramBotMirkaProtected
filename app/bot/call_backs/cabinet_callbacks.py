@@ -5,6 +5,7 @@ from aiogram import F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import select
 
+from app.api_main.app_api import new_app_code
 from app.api_main.cabinet import CABINET_URL, LOGIN_TTL, new_login_nonce
 from app.db.database import AsyncSessionLocal
 from app.db.models.cabinet import CabinetLogin
@@ -57,4 +58,13 @@ async def open_cabinet(call: CallbackQuery):
         text="🌐 Открыть кабинет", url=f"{CABINET_URL}/login/{nonce}")]])
     await call.message.answer("Личный кабинет: срок подписки, оплата, история.\nСсылка одноразовая, действует 10 минут.",
                               reply_markup=kb)
+    await call.answer()
+
+
+@cabinet_router.callback_query(F.data == "appcode")
+async def app_code(call: CallbackQuery):
+    code = await new_app_code(call.from_user.id)
+    await call.message.answer(
+        f"📱 Вход в приложение\n\nВаш код: {code}\n\nВведите его в приложении МиркаВПН. "
+        "Код одноразовый и действует 10 минут.\n\nСкачать приложение: https://cabinet.mirkaprotected.ru/app")
     await call.answer()

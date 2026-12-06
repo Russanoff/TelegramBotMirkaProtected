@@ -11,7 +11,7 @@ import secrets
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import delete, desc, select
 
 from app.api_yookassa.pay_requests import create_pay
@@ -108,6 +108,20 @@ async def page():
     return HTMLResponse((WEB_DIR / "cabinet.html").read_text(encoding="utf-8"),
                         headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY",
                                  "Referrer-Policy": "no-referrer"})
+
+
+@cabinet_router.get("/app", response_class=HTMLResponse)
+async def app_page():
+    return HTMLResponse((WEB_DIR / "app.html").read_text(encoding="utf-8"))
+
+
+@cabinet_router.get("/download/mirka.apk")
+async def download_apk():
+    """APK лежит на сервере вне git: downloads/mirka.apk в папке проекта."""
+    apk = WEB_DIR.parent.parent / "downloads" / "mirka.apk"
+    if not apk.exists():
+        raise HTTPException(status_code=404, detail="apk not published yet")
+    return FileResponse(apk, media_type="application/vnd.android.package-archive", filename="MirkaVPN.apk")
 
 
 @cabinet_router.post("/api/login/start")

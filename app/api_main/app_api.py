@@ -12,9 +12,11 @@
 import datetime
 import json
 import logging
+import secrets
+import time
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
 
@@ -22,6 +24,7 @@ from app.api_main.auto_sub import _user_links, order_links
 from app.api_main.routing_profile import DIRECT_DOMAINS
 from app.apiux.servers import SUB_HIDE
 from app.db.database import AsyncSessionLocal
+from app.db.models.cabinet import AppCode
 from app.db.models.user import User
 
 logger = logging.getLogger(__name__)
@@ -118,3 +121,69 @@ async def app_me(token: str):
     days = max(0, (ends - now).days + (1 if ends and ends > now else 0)) if ends else 0
     return JSONResponse({"active": bool(ends and ends > now), "ends_at": ends.isoformat() if ends else None,
                          "days_left": days}, headers={"Cache-Control": "no-store"})
+
+
+# --- вход в приложение по коду из бота и ссылка в кабинет ---------------------------------------------------------
+
+CODE_TTL = datetime.timedelta(minutes=10)
+_attempts: dict[str, list[float]] = {}
+
+
+def _rate_ok(ip: str, limit: int = 8, window: int = 60) -> bool:
+    """Не больше `limit` попыток ввода кода в минуту с одного IP (перебор 8 цифр за 10 минут жизни кода невозможен)."""
+    now = time.time()
+    hits = [t for t in _attempts.get(ip, []) if now - t < window]
+    if len(hits) >= limit:
+        _attempts[ip] = hits
+        return False
+    hits.append(now)
+    _attempts[ip] = hits
+    if len(_attempts) > 5000:
+        _attempts.clear()
+    return True
+
+
+async def new_app_code(tg_id: int) -> str:
+    """Выдаёт код вида 1234-5678 (его показывает бот)."""
+    async with AsyncSessionLocal() as session:
+        for _ in range(5):
+            raw = "".join(secrets.choice("0123456789") for _ in range(8))
+            if not (await session.execute(select(AppCode).where(AppCode.code == raw))).scalar_one_or_none():
+                session.add(AppCode(code=raw, tg_id=tg_id))
+                await session.commit()
+                return f"{raw[:4]}-{raw[4:]}"
+    raise RuntimeError("cannot allocate code")
+
+
+@app_router.post("/app/v1/login")
+async def app_login(request: Request):
+    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+    if not _rate_ok(ip):
+        raise HTTPException(status_code=429, detail="too many attempts")
+    body = await request.json()
+    code = "".join(ch for ch in str(body.get("code", "")) if ch.isdigit())
+    if len(code) != 8:
+        raise HTTPException(status_code=400, detail="bad code")
+    now = datetime.datetime.utcnow()
+    async with AsyncSessionLocal() as session:
+        row = (await session.execute(select(AppCode).where(AppCode.code == code))).scalar_one_or_none()
+        if not row or row.used or now - row.created_at > CODE_TTL:
+            raise HTTPException(status_code=404, detail="code invalid or expired")
+        user = (await session.execute(select(User).where(User.tg_id == row.tg_id))).scalar_one_or_none()
+        if not user:
+            raise HTTPException(status_code=404, detail="no account")
+        row.used = True
+        await session.commit()
+    return JSONResponse({"token": user.token}, headers={"Cache-Control": "no-store"})
+
+
+@app_router.post("/app/v1/cabinet-link/{token}")
+async def app_cabinet_link(token: str):
+    """Одноразовая ссылка в веб-кабинет для вошедшего в приложение пользователя (кнопка «Личный кабинет»)."""
+    from app.api_main.cabinet import CABINET_URL, new_login_nonce
+    async with AsyncSessionLocal() as session:
+        user = (await session.execute(select(User).where(User.token == token))).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    nonce = await new_login_nonce(user.tg_id, None)
+    return JSONResponse({"url": f"{CABINET_URL}/login/{nonce}"}, headers={"Cache-Control": "no-store"})

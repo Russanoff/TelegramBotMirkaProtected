@@ -29,3 +29,15 @@ class CabinetSession(Base):
     tg_id: Mapped[int] = mapped_column(BigInteger, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class AppCode(Base):
+    """Одноразовый код входа в мобильное приложение (его выдаёт бот, приложение меняет на токен). Живёт 10 минут."""
+
+    __tablename__ = "app_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True, index=True)
+    tg_id: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
