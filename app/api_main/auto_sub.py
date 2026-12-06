@@ -106,8 +106,8 @@ def build_auto_config(links: list[str]) -> dict:
     }
 
 
-@auto_router.get("/subs-auto/{token}")
-async def get_auto_subscription(token: str):
+async def _user_links(token: str):
+    """Ссылки пользователя со всех узлов (только чтение) и срок подписки."""
     async with AsyncSessionLocal() as session:
         user = (await session.execute(select(User).where(User.token == token))).scalar_one_or_none()
         if not user:
@@ -129,8 +129,33 @@ async def get_auto_subscription(token: str):
                 await xui.close()
     if not links:
         raise HTTPException(status_code=404, detail="No links: сначала откройте основную подписку")
-    body = json.dumps([build_auto_config(links)], ensure_ascii=False)
+    return links, ends_at
+
+
+def _json_response(configs: list[dict], ends_at) -> Response:
     headers = subscription_headers(ends_at)
     for k in ("Subscription-Autoconnect", "Subscription-Autoconnect-Type", "Subscription-Ping-Onopen-Enabled"):
         headers.pop(k, None)  # выбором занимается балансировщик, а не автоподключение Happ
-    return Response(body, media_type="application/json", headers=headers)
+    return Response(json.dumps(configs, ensure_ascii=False), media_type="application/json", headers=headers)
+
+
+@auto_router.get("/subs-auto/{token}")
+async def get_auto_subscription(token: str):
+    links, ends_at = await _user_links(token)
+    return _json_response([build_auto_config(links)], ends_at)
+
+
+@auto_router.get("/subs-mix/{token}")
+async def get_mix_subscription(token: str):
+    """ТЕСТ: JSON-массив для Happ: «Авто» первым, затем каждая vless-ссылка отдельным конфигом (в порядке SUB_ORDER).
+    HY2 сюда не попадает (в JSON-конфиге Xray его нет), для HY2 пока основная подписка /subs/<токен>."""
+    links, ends_at = await _user_links(token)
+    configs = [build_auto_config(links)]
+    for l in order_links([l for l in links if l.startswith("vless://")]):
+        label = unquote(l.rsplit("#", 1)[-1])
+        if label in SUB_HIDE:
+            continue
+        cfg = build_auto_config([l])
+        cfg["remarks"] = label
+        configs.append(cfg)
+    return _json_response(configs, ends_at)
