@@ -63,13 +63,37 @@ async def open_cabinet(call: CallbackQuery):
 
 
 APP_URL = f"{CABINET_URL}/app"
+MAC_URL = f"{CABINET_URL}/download/mirka-mac.zip"
+APP_CHOOSE_TEXT = "📱 Приложение МиркаВПН\n\nВыберите устройство:"
 APP_TEXT = (
-    "📱 Приложение МиркаВПН для Android\n\n"
-    "Одна кнопка: нажали, и VPN включился. Само выбирает быстрый сервер, сервер можно выбрать и вручную.\n\n"
+    "🤖 МиркаВПН для Android\n\n"
+    "Одна кнопка: нажали, и VPN включился. Само выбирает быстрый рабочий сервер, сервер можно выбрать и вручную.\n\n"
     "1. Нажмите «Скачать» и установите файл (разрешите установку из этого источника).\n"
     "2. Нажмите «Получить код входа» и введите код в приложении.\n"
     "3. Нажмите большую кнопку в приложении."
 )
+MAC_TEXT = (
+    "💻 МиркаВПН для компьютера\n\n"
+    "🍏 Mac (macOS 12 и новее, Intel и Apple M1/M2/M3):\n"
+    "1. Нажмите «Скачать для Mac», откройте скачанный архив и перетащите МиркаВПН в «Программы».\n"
+    "2. Первый запуск: правой кнопкой по значку → «Открыть» → «Открыть» (приложение не из App Store).\n"
+    "3. Mac попросит пароль: приложение один раз ставит службу VPN.\n"
+    "4. Нажмите «Получить код входа» и введите код в окне МиркаВПН, затем большую кнопку.\n\n"
+    "🪟 Windows: своего приложения пока нет. Установите Happ и добавьте в него ссылку из «🔗 Ссылка VPN»."
+)
+IOS_TEXT = (
+    "🍏 iPhone и iPad\n\n"
+    "Своего приложения для iPhone пока нет, оно в работе.\n"
+    "Сейчас: установите Happ из App Store, нажмите «🔗 Ссылка VPN», скопируйте ссылку и добавьте её в Happ."
+)
+
+
+def _app_choose_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🤖 Android", callback_data="app_android"),
+         InlineKeyboardButton(text="🍏 iPhone", callback_data="app_ios"),
+         InlineKeyboardButton(text="💻 Компьютер", callback_data="app_pc")],
+    ])
 
 
 def _app_keyboard() -> InlineKeyboardMarkup:
@@ -81,7 +105,31 @@ def _app_keyboard() -> InlineKeyboardMarkup:
 
 @cabinet_router.callback_query(F.data == "app")
 async def app_info(call: CallbackQuery):
+    await call.message.answer(APP_CHOOSE_TEXT, reply_markup=_app_choose_keyboard())
+    await call.answer()
+
+
+@cabinet_router.callback_query(F.data == "app_android")
+async def app_android(call: CallbackQuery):
     await call.message.answer(APP_TEXT, reply_markup=_app_keyboard())
+    await call.answer()
+
+
+@cabinet_router.callback_query(F.data == "app_pc")
+async def app_pc(call: CallbackQuery):
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⬇️ Скачать для Mac", url=MAC_URL)],
+        [InlineKeyboardButton(text="🔑 Получить код входа", callback_data="appcode")],
+        [InlineKeyboardButton(text="🔗 Ссылка VPN (для Windows)", callback_data="subs")],
+    ])
+    await call.message.answer(MAC_TEXT, reply_markup=kb)
+    await call.answer()
+
+
+@cabinet_router.callback_query(F.data == "app_ios")
+async def app_ios(call: CallbackQuery):
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🔗 Ссылка VPN", callback_data="subs")]])
+    await call.message.answer(IOS_TEXT, reply_markup=kb)
     await call.answer()
 
 
@@ -98,4 +146,4 @@ async def app_code(call: CallbackQuery):
 
 @cabinet_router.message(Command("app"))
 async def app_command(message: Message):
-    await message.answer(APP_TEXT, reply_markup=_app_keyboard())
+    await message.answer(APP_CHOOSE_TEXT, reply_markup=_app_choose_keyboard())

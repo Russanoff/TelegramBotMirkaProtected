@@ -136,6 +136,15 @@ async def download_apk():
     return FileResponse(apk, media_type="application/vnd.android.package-archive", filename="MirkaVPN.apk")
 
 
+@cabinet_router.get("/download/mirka-mac.zip")
+async def download_mac():
+    """Приложение для Mac (zip с MirkaVPN.app) лежит на сервере вне git: downloads/MirkaVPN-mac.zip."""
+    z = WEB_DIR.parent.parent / "downloads" / "MirkaVPN-mac.zip"
+    if not z.exists():
+        raise HTTPException(status_code=404, detail="mac app not published yet")
+    return FileResponse(z, media_type="application/zip", filename="MirkaVPN-mac.zip")
+
+
 @cabinet_router.post("/api/login/start")
 async def login_start(request: Request):
     _need_xhr(request)
